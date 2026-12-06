@@ -1,0 +1,22 @@
+# Compiled executables
+mpi/hello_mpi
+mpi/scatter_example
+mpi/gather_example
+mpi/bcast_example
+mpi/work_distribution
+mpi/scatterv_gatherv_example
+mpi/nbody_mpi
+sequential/nbody
+
+# Object and temporary files
+*.o
+*.tmp
+*.out
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor and system files
+.vscode/
+.DS_Store
