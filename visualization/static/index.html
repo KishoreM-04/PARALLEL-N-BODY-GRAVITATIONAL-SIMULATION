@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Parallel N-Body Gravitational Simulation Studio</title>
+  <style>
+    :root {
+      --bg-void: #040712;
+      --bg-panel: #0a1020;
+      --bg-card: #10182d;
+      --border: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pink: #f472b6;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(90deg, #060b18, #0e1833);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: clamp(12.5px, 1.4vw, 14.5px); letter-spacing: 0.05em; font-weight: 700; }
+    .brand span {
+      font-size: 11px; color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 2px 9px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .header-stats {
+      display: flex; flex-wrap: wrap; gap: 8px 16px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .header-stats strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr) 345px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--bg-panel);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    aside.left { border-right: 1px solid var(--border); }
+    aside.right { border-left: 1px solid var(--border); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .card-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 9px;
+    }
+    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    button, .file-label {
+      background: #17233d; color: var(--text-main);
+      border: 1px solid #263554; border-radius: 7px;
+      padding: 8px 9px; min-height: 36px;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.15s ease;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    button:hover, .file-label:hover { background: #1f3052; border-color: var(--cyan); }
+    button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: #e0f2fe; }
+    button.active { background: rgba(244, 114, 182, 0.18); border-color: var(--pink); }
+
+    .control-group { margin-bottom: 9px; }
+    .control-group:last-child { margin-bottom: 0; }
+    .control-label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--text-muted); margin-bottom: 4px;
+    }
+    .control-label span.val { color: var(--text-main); font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; min-height: 24px; }
+    select {
+      width: 100%; background: #091020; color: var(--text-main);
+      border: 1px solid #263554; border-radius: 7px; padding: 8px 9px; font-size: 12px; min-height: 36px;
+    }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: var(--text-muted); }
+    .checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 28px; }
+    .checks input { accent-color: var(--cyan); width: 15px; height: 15px; }
+
+    .viewport-wrap {
+      position: relative;
+      background: radial-gradient(circle at center, #0a142d 0%, #040712 80%);
+      overflow: hidden;
+      min-height: 0;
+    }
+    #simCanvas {
+      width: 100%; height: 100%; display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #simCanvas:active { cursor: grabbing; }
+    .viewport-hud {
+      position: absolute; left: 12px; bottom: 12px; right: 12px;
+      max-width: max-content;
+      background: rgba(10, 16, 32, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 11px; font-size: 11px; color: var(--text-muted); pointer-events: none;
+    }
+    .explain-banner {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      max-width: min(760px, 92%);
+      background: rgba(10, 16, 32, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 10px;
+      padding: 7px 13px; font-size: 11.5px; color: var(--text-main);
+      text-align: center; pointer-events: none; z-index: 4;
+    }
+    .explain-banner strong { color: var(--cyan); }
+    .rank-legend {
+      position: absolute; top: 58px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none;
+    }
+    .rank-pill {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(10, 16, 32, 0.84); border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px 8px; font-size: 11px;
+    }
+    .rank-swatch { width: 8px; height: 8px; border-radius: 50%; }
+
+    .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
+    .pipe-step {
+      background: #0a1224; border: 1px solid #1e293b; border-radius: 6px;
+      padding: 5px 4px; text-align: center; font-size: 10px; color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+    .pipe-step.lit { border-color: var(--cyan); color: var(--text-main); background: rgba(56, 189, 248, 0.14); }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .kpi { background: #0a1224; border: 1px solid #1b2842; border-radius: 8px; padding: 7px 9px; }
+    .kpi .k-label { font-size: 10.5px; color: var(--text-muted); }
+    .kpi .k-val { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .chart-box { width: 100%; height: 132px; position: relative; }
+    canvas.chart {
+      width: 100%; height: 100%; display: block;
+      background: #070d1b; border-radius: 7px; border: 1px solid #182238;
+    }
+    .chart-card { cursor: pointer; transition: border-color 0.15s ease, transform 0.12s ease; }
+    .chart-card:hover { border-color: var(--cyan); }
+    .chart-card .card-title { display: flex; justify-content: space-between; align-items: center; }
+    .expand-pill {
+      font-size: 9.5px; color: var(--text-muted); background: rgba(56, 189, 248, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.25); padding: 1px 6px; border-radius: 999px;
+      text-transform: none; letter-spacing: 0; font-weight: 600;
+    }
+    .chart-card:hover .expand-pill { color: var(--cyan); border-color: var(--cyan); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 6, 16, 0.84); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: var(--bg-panel); border: 1px solid #2b3c5e; border-radius: 14px;
+      width: min(1080px, 95vw); max-height: 94dvh; min-height: 0; overflow-y: auto;
+      padding: 18px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .modal-header h2 { font-size: 15px; color: var(--text-main); letter-spacing: 0.03em; }
+    .modal-close { min-height: 32px; padding: 4px 12px; font-size: 12px; }
+    .modal-chart-wrap { width: 100%; height: clamp(240px, 38dvh, 360px); }
+    .modal-details { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; min-height: 0; }
+    .formula-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 12px; line-height: 1.55; color: var(--text-muted);
+    }
+    .formula-box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); margin-bottom: 8px; }
+    .formula-line {
+      background: #070d1b; border: 1px solid #182238; border-radius: 6px;
+      padding: 6px 9px; margin-bottom: 6px; color: var(--text-main); font-family: "Consolas", "Courier New", monospace; font-size: 11.5px;
+    }
+    .data-table-wrap {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; overflow-x: auto; max-height: min(52dvh, 520px); overflow-y: auto;
+      scrollbar-gutter: stable; overscroll-behavior: contain;
+    }
+    .data-table-wrap::-webkit-scrollbar { width: 12px; height: 10px; }
+    .data-table-wrap::-webkit-scrollbar-thumb { background: #64748b; border-radius: 8px; border: 2px solid var(--bg-card); }
+    .data-table-wrap::-webkit-scrollbar-track { background: #0b1222; border-radius: 8px; }
+    .data-table-wrap h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); margin-bottom: 8px; }
+    table.calc-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    table.calc-table th { text-align: left; color: var(--text-muted); border-bottom: 1px solid var(--border); padding: 5px 6px; font-weight: 600; }
+    table.calc-table td { padding: 5px 6px; border-bottom: 1px solid rgba(30, 41, 59, 0.45); color: var(--text-main); }
+    @media (max-width: 820px) { .modal-details { grid-template-columns: 1fr; } }
+    .inspector-row {
+      display: flex; justify-content: space-between; font-size: 11.5px;
+      padding: 3px 0; border-bottom: 1px solid rgba(30, 41, 59, 0.45); color: var(--text-muted);
+    }
+    .inspector-row strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+
+    /* Tablet & Compact Laptop Layout */
+    @media (max-width: 1150px) {
+      body { height: auto; overflow-y: auto; }
+      .workspace {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: minmax(380px, 56dvh) auto;
+        overflow: visible;
+        height: auto;
+      }
+      main.viewport-wrap {
+        grid-column: 1 / -1;
+        order: 1;
+        height: 56dvh;
+        min-height: 360px;
+        border-bottom: 1px solid var(--border);
+      }
+      aside.left { order: 2; border-right: 1px solid var(--border); overflow: visible; }
+      aside.right { order: 3; border-left: none; overflow: visible; }
+    }
+
+    /* Mobile & Portrait Devices */
+    @media (max-width: 768px) {
+      header { padding: 8px 12px; gap: 6px; }
+      .header-stats { font-size: 11px; gap: 6px 12px; }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(310px, 52dvh) auto auto;
+      }
+      main.viewport-wrap {
+        height: 52dvh;
+        min-height: 310px;
+      }
+      aside { padding: 10px; gap: 10px; }
+      aside.left { border-right: none; border-bottom: 1px solid var(--border); }
+      .viewport-hud { font-size: 10px; padding: 5px 8px; }
+      button, .file-label { min-height: 40px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <h1>PARALLEL N-BODY GRAVITATIONAL SIMULATION</h1>
+      <span id="modeBadge">3D GRAVITY WELL</span>
+    </div>
+    <div class="header-stats">
+      <div>Step: <strong id="hdrStep">0</strong></div>
+      <div>Time: <strong id="hdrTime">0.00 s</strong></div>
+      <div>N: <strong id="hdrN">0</strong></div>
+      <div>P: <strong id="hdrP">4</strong></div>
+      <div>OMP: <strong id="hdrOmp" style="color:#34d399;">1.00x</strong></div>
+      <div>MPI: <strong id="hdrSpeedup" style="color:#38bdf8;">1.00x</strong></div>
+      <div>CPU: <strong id="hdrCpu" style="color:#fbbf24;">--%</strong></div>
+      <div>GPU: <strong id="hdrGpu" style="color:#a78bfa;">--%</strong></div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="left">
+      <div class="card">
+        <div class="card-title">1. Processing Mode (Sequence vs Parallel)</div>
+        <div class="control-group">
+          <select id="processingModeSelect">
+            <option value="parallel_mpi">Parallel Processing (MPI &bull; P Processors)</option>
+            <option value="sequential">Sequential Processing (1 CPU Core)</option>
+            <option value="compare">Compare Sequential vs Parallel (Split Race)</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button id="btnPlay" class="primary">Pause</button>
+          <button id="btnStep">Step</button>
+          <button id="btnReset">Reset</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button id="btnView" class="active">3D Mode</button>
+          <button id="btnCamReset">Center</button>
+          <label class="file-label" for="csvInput">Load CSV</label>
+          <input id="csvInput" type="file" accept=".csv" style="display:none;" />
+        </div>
+        <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin-bottom:6px;">
+          <button id="btnRunSeq">Run C Seq</button>
+          <button id="btnRunMpi">Run C MPI</button>
+        </div>
+        <div class="btn-row" style="grid-template-columns: 1fr 1fr; margin-bottom:6px;">
+          <button id="btnCompare" class="primary">Compare Seq/MPI</button>
+          <button id="btnRace">Split Race</button>
+        </div>
+        <button id="btnReport" style="width:100%; margin-bottom:6px; border-color:var(--emerald); color:#d1fae5; background:rgba(52,211,153,0.14);">Processor Scaling Report (P = 1..8)</button>
+        <div id="engineStatus" style="font-size:11px; color:var(--text-muted);">Mode: Parallel Simulation (ready for C/MPI)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Scenario &amp; Parallel Decomposition</div>
+        <div class="control-group">
+          <select id="presetSelect"></select>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Domain Partitioning</span></div>
+          <select id="partSelect">
+            <option value="spatial">Spatial Domain (Coherent Regions)</option>
+            <option value="block">MPI Block Index (nbody_mpi.c)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Bodies (N)</span><span class="val" id="valN">120</span></div>
+          <input id="slN" type="range" min="10" max="240" step="2" value="120" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>MPI Ranks / Threads (P)</span><span class="val" id="valP">4</span></div>
+          <input id="slP" type="range" min="1" max="16" step="1" value="4" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Timestep (dt)</span><span class="val" id="valDt">0.40</span></div>
+          <input id="slDt" type="range" min="0.05" max="2.0" step="0.05" value="0.40" />
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Speed (Substeps/frame)</span><span class="val" id="valSpd">1</span></div>
+          <input id="slSpd" type="range" min="1" max="5" step="1" value="1" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Physics &amp; Parallel Overlays</div>
+        <div class="control-group">
+          <div class="control-label"><span>Color Mapping</span></div>
+          <select id="colorSelect">
+            <option value="rank">MPI Rank / OpenMP Thread</option>
+            <option value="speed">Velocity Magnitude |v|</option>
+            <option value="force">Gravitational Acceleration |a|</option>
+          </select>
+        </div>
+        <div class="checks">
+          <label><input id="chkTrails" type="checkbox" checked /> Orbital Trails</label>
+          <label><input id="chkLinks" type="checkbox" checked /> Force Links</label>
+          <label><input id="chkWell" type="checkbox" checked /> Gravity Well</label>
+          <label><input id="chkForces" type="checkbox" /> Accel Vectors</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Selected Body Inspector</div>
+        <div id="inspectorBody">
+          <div style="font-size:12px; color:var(--text-muted);">Tap or click any body to inspect its kinematics &amp; MPI rank ownership.</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="viewport-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="explain-banner" id="explainBanner">
+        <strong>Parallel MPI Mode:</strong> Dividing bodies across processors &mdash; each computes local forces simultaneously.
+      </div>
+      <div class="rank-legend" id="rankLegend"></div>
+      <div class="viewport-hud">
+        Ring Color = Assigned Processor &bull; Gold Line = Same-Processor Force &bull; Pink Dashed = Cross-Processor MPI Force &bull; Blue Grid = Gravity Field
+      </div>
+    </main>
+
+    <aside class="right">
+      <div class="card">
+        <div class="card-title">MPI Step Execution &amp; Telemetry</div>
+        <div class="pipeline" id="pipelineBar">
+          <div class="pipe-step" data-stage="0">1. Bcast</div>
+          <div class="pipe-step" data-stage="1">2. Force</div>
+          <div class="pipe-step" data-stage="2">3. Gatherv</div>
+          <div class="pipe-step" data-stage="3">4. Update</div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-label">O(N&sup2;) Pair Ops</div><div class="k-val" id="kpiPairs">0</div></div>
+          <div class="kpi"><div class="k-label">Cross-Rank Comm</div><div class="k-val" id="kpiCross" style="color:var(--pink);">0%</div></div>
+          <div class="kpi"><div class="k-label">MPI Speedup / Eff</div><div class="k-val" id="kpiSpeedup" style="color:var(--cyan);">1.00x</div></div>
+          <div class="kpi"><div class="k-label">Load Imbalance</div><div class="k-val" id="kpiImbal" style="color:var(--emerald);">0.0%</div></div>
+        </div>
+      </div>
+
+      <div class="card" id="cmpCard">
+        <div class="card-title">Sequential vs Parallel (C &amp; MPI Benchmark)</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-label">T_seq (C Baseline)</div><div class="k-val" id="cmpTseq">--</div></div>
+          <div class="kpi"><div class="k-label">T_mpi (C Parallel)</div><div class="k-val" id="cmpTmpi" style="color:var(--cyan);">--</div></div>
+          <div class="kpi"><div class="k-label">Measured Speedup</div><div class="k-val" id="cmpSpeedup" style="color:var(--gold);">--</div></div>
+          <div class="kpi"><div class="k-label">Seq == MPI Check</div><div class="k-val" id="cmpVerify" style="color:var(--emerald);">--</div></div>
+        </div>
+      </div>
+
+      <div class="card chart-card" data-chart="hardware" title="Click to enlarge & inspect per-core CPU & GPU telemetry">
+        <div class="card-title"><span>Live Hardware: CPU Cores &amp; GPU</span><span class="expand-pill">Expand</span></div>
+        <div class="kpi-grid" style="margin-bottom:8px;">
+          <div class="kpi"><div class="k-label">CPU Combined</div><div class="k-val" id="hwCpuTot" style="color:var(--gold);">--%</div></div>
+          <div class="kpi"><div class="k-label">GPU Usage</div><div class="k-val" id="hwGpuTot" style="color:var(--violet);">--%</div></div>
+          <div class="kpi"><div class="k-label">GPU Memory</div><div class="k-val" id="hwGpuMem" style="color:var(--cyan);">-- GB</div></div>
+          <div class="kpi"><div class="k-label">System RAM</div><div class="k-val" id="hwRam" style="color:var(--emerald);">--%</div></div>
+        </div>
+        <div class="chart-box"><canvas id="hwChart" class="chart"></canvas></div>
+      </div>
+
+      <div class="card chart-card" data-chart="rank" title="Click to enlarge & inspect per-rank calculations">
+        <div class="card-title"><span>Work Per Processor (1 Core vs P Ranks)</span><span class="expand-pill">Expand</span></div>
+        <div class="chart-box"><canvas id="rankChart" class="chart"></canvas></div>
+      </div>
+
+      <div class="card chart-card" data-chart="energy" title="Click to enlarge & inspect energy formulas">
+        <div class="card-title"><span>Physics Accuracy (Energy Conservation)</span><span class="expand-pill">Expand</span></div>
+        <div class="chart-box"><canvas id="energyChart" class="chart"></canvas></div>
+      </div>
+
+      <div class="card chart-card" data-chart="scaling" title="Click to enlarge & inspect speedup/efficiency calculations">
+        <div class="card-title"><span>Speedup &amp; Efficiency vs Processors</span><span class="expand-pill">Expand</span></div>
+        <div class="chart-box"><canvas id="scalingChart" class="chart"></canvas></div>
+      </div>
+
+      <div class="card chart-card" data-chart="executionComparison" title="Click to enlarge & inspect sequential and parallel execution comparison">
+        <div class="card-title"><span>Sequential vs Parallel Execution</span><span class="expand-pill">Expand</span></div>
+        <div class="chart-box"><canvas id="executionComparisonChart" class="chart"></canvas></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Processor Scaling Report (Speedup, Efficiency &amp; Impact of Processor Count P)</h2>
+        <button class="modal-close" id="reportClose">Close (Esc)</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <label style="font-size:12px; color:var(--text-muted);">Bodies (N):
+          <input id="repN" type="number" min="20" max="1000" value="200" style="width:78px; background:#091020; color:var(--text-main); border:1px solid #263554; border-radius:6px; padding:5px 7px;" />
+        </label>
+        <label style="font-size:12px; color:var(--text-muted);">Steps:
+          <input id="repSteps" type="number" min="10" max="500" value="100" style="width:72px; background:#091020; color:var(--text-main); border:1px solid #263554; border-radius:6px; padding:5px 7px;" />
+        </label>
+        <label style="font-size:12px; color:var(--text-muted);">Processors (P):
+          <input id="repProcs" type="text" value="1,2,4,6,8" style="width:125px; background:#091020; color:var(--text-main); border:1px solid #263554; border-radius:6px; padding:5px 7px;" />
+        </label>
+        <button id="btnRunReport" class="primary">Generate Report</button>
+        <button id="btnDlCsv">Download CSV</button>
+        <button id="btnDlMd">Download .md</button>
+      </div>
+      <div id="reportStatus" style="font-size:12px; color:var(--cyan);">Click "Generate Report" to benchmark Sequential vs MPI across processor counts P.</div>
+      <div class="modal-chart-wrap" style="height:240px;"><canvas id="reportCanvas" class="chart"></canvas></div>
+      <div id="reportBody" class="modal-details"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="chartModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modalTitle">Detailed Analysis</h2>
+        <button class="modal-close" id="modalClose">Close (Esc)</button>
+      </div>
+      <div class="modal-chart-wrap"><canvas id="modalCanvas" class="chart"></canvas></div>
+      <div class="modal-details" id="modalDetails"></div>
+    </div>
+  </div>
+
+  <script>
+    const RANK_COLORS = [
+      "#38bdf8", "#f472b6", "#34d399", "#fbbf24",
+      "#a78bfa", "#fb7185", "#2dd4bf", "#f97316",
+      "#60a5fa", "#c084fc", "#4ade80", "#facc15",
+      "#e879f9", "#22d3ee", "#fb923c", "#818cf8"
+    ];
+
+    const state = {
+      playing: true,
+      is3d: true,
+      raceMode: false,
+      processingMode: "parallel_mpi",
+      lastReport: null,
+      colorMode: "rank",
+      showTrails: true,
+      showLinks: true,
+      showWell: true,
+      showForces: false,
+      substeps: 1,
+      selectedIdx: null,
+      frame: null,
+      frameBuffer: [],
+      seqProgress: 0,
+      comparison: null,
+      activeModal: null,
+      hardware: null,
+      hwHistory: [],
+      trails: [],
+      energyHist: [],
+      scalingCurve: [],
+      cam: { yaw: 0.48, pitch: 0.56, zoom: 1.0 },
+      pointers: new Map(),
+      pinchDist: null,
+      pointerMoved: false,
+      projected: [],
+      bgStars: Array.from({ length: 190 }, (_, i) => ({
+        x: Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1,
+        y: Math.abs(Math.cos(i * 78.233) * 23421.631) % 1,
+        r: 0.6 + (i % 4) * 0.45,
+        a: 0.14 + ((i * 7) % 10) * 0.04
+      }))
+    };
+
+    const simCanvas = document.getElementById("simCanvas");
+    const ctx = simCanvas.getContext("2d");
+
+    function fitHiDPICanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const c = canvas.getContext("2d");
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h, g: c };
+    }
+
+    function drawRoundedRect(c, x, y, w, h, r) {
+      if (typeof c.roundRect === "function") {
+        c.beginPath(); c.roundRect(x, y, w, h, r);
+        return;
+      }
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function resizeAllCanvases() {
+      fitHiDPICanvas(simCanvas);
+      drawHwChart();
+      drawRankChart();
+      drawEnergyChart();
+      renderScalingChart();
+      drawExecutionComparisonChart();
+      refreshModalIfOpen();
+    }
+    window.addEventListener("resize", resizeAllCanvases);
+
+    async function apiPost(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {})
+      });
+      return res.json();
+    }
+
+    function updateLegend(numRanks) {
+      const el = document.getElementById("rankLegend");
+      if (state.colorMode !== "rank") { el.innerHTML = ""; return; }
+      const shown = Math.min(numRanks, 8);
+      let html = "";
+      for (let r = 0; r < shown; r++) {
+        html += `<div class="rank-pill"><span class="rank-swatch" style="background:${RANK_COLORS[r]}"></span>R${r}</div>`;
+      }
+      if (numRanks > 8) html += `<div class="rank-pill">+${numRanks - 8}</div>`;
+      el.innerHTML = html;
+    }
+
+    function ingestFrame(frame, resetHistory = false) {
+      state.frame = frame;
+      if (resetHistory) {
+        state.trails = [];
+        state.energyHist = [];
+        state.frameBuffer = [];
+        state.seqProgress = 0;
+      }
+      state.frameBuffer.push(frame);
+      if (state.frameBuffer.length > 180) state.frameBuffer.shift();
+      const spdFactor = Math.max(1.2, (state.comparison && state.comparison.measured_speedup > 1)
+        ? state.comparison.measured_speedup
+        : (frame.parallel.effective_speedup || 2.5));
+      state.seqProgress = Math.min(state.frameBuffer.length - 1, state.seqProgress + 1.0 / spdFactor);
+
+      state.trails.push(frame.pos.map(p => [p[0], p[1], p[2]]));
+      if (state.trails.length > 30) state.trails.shift();
+
+      state.energyHist.push({
+        step: frame.step,
+        k: frame.kinetic_energy,
+        u: Math.abs(frame.potential_energy),
+        e: frame.total_energy
+      });
+      if (state.energyHist.length > 140) state.energyHist.shift();
+
+      document.getElementById("hdrStep").textContent = frame.step;
+      document.getElementById("hdrTime").textContent = frame.sim_time.toFixed(2) + " s";
+      document.getElementById("hdrN").textContent = frame.n;
+      document.getElementById("hdrP").textContent = frame.num_ranks;
+      document.getElementById("hdrOmp").textContent = frame.parallel.openmp_speedup.toFixed(2) + "x";
+      document.getElementById("hdrSpeedup").textContent = frame.parallel.effective_speedup.toFixed(2) + "x";
+
+      document.getElementById("kpiPairs").textContent = frame.parallel.total_pair_evals.toLocaleString();
+      document.getElementById("kpiCross").textContent = frame.parallel.cross_pair_pct.toFixed(0) + "%";
+      document.getElementById("kpiSpeedup").textContent =
+        `${frame.parallel.effective_speedup.toFixed(2)}x (${frame.parallel.efficiency_pct.toFixed(0)}%)`;
+      document.getElementById("kpiImbal").textContent = frame.parallel.imbalance_pct.toFixed(1) + "%";
+
+      const stage = frame.step % 4;
+      document.querySelectorAll("#pipelineBar .pipe-step").forEach(el => {
+        el.classList.toggle("lit", Number(el.dataset.stage) === stage);
+      });
+
+      updateLegend(frame.num_ranks);
+      updateExplainBanner(frame);
+      updateInspector();
+      drawRankChart();
+      drawEnergyChart();
+      drawExecutionComparisonChart();
+      refreshModalIfOpen();
+    }
+
+    function updateExplainBanner(frame) {
+      const el = document.getElementById("explainBanner");
+      if (!el || !frame) return;
+      const totalPairs = frame.parallel.total_pair_evals.toLocaleString();
+      if (state.raceMode || state.processingMode === "compare") {
+        const spd = state.comparison ? state.comparison.measured_speedup : frame.parallel.effective_speedup;
+        el.innerHTML = `<strong>Sequential vs Parallel Comparison:</strong> Left runs <strong>1 core</strong> (${totalPairs} pulls/step); Right splits across <strong>${frame.num_ranks} MPI processors</strong> (~${Math.round(frame.n / frame.num_ranks)} bodies each, ${spd.toFixed(2)}&times; speedup).`;
+      } else if (state.processingMode === "sequential" || frame.num_ranks <= 1) {
+        el.innerHTML = `<strong>Sequential Mode (1 Core):</strong> One CPU core computes all <strong>${totalPairs}</strong> gravitational pulls one by one with zero parallel splitting.`;
+      } else {
+        const perRank = Math.round(frame.n / frame.num_ranks);
+        el.innerHTML = `<strong>Parallel MPI Mode (${frame.num_ranks} Processors):</strong> ${frame.n} bodies split (~${perRank} each). Gold lines = local force; Pink dashed = cross-rank <code>MPI_Bcast</code> (${frame.parallel.cross_pair_pct.toFixed(0)}%).`;
+      }
+    }
+
+    function updateInspector() {
+      const box = document.getElementById("inspectorBody");
+      const f = state.frame;
+      if (!f || state.selectedIdx === null || state.selectedIdx >= f.n) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--text-muted);">Tap or click any body to inspect its kinematics &amp; MPI rank ownership.</div>`;
+        return;
+      }
+      const i = state.selectedIdx;
+      const p = f.pos[i], v = f.vel[i], a = f.acc[i];
+      const r = f.rank_ids[i];
+      const rc = RANK_COLORS[r % RANK_COLORS.length];
+      const archName = (f.archetype_names && f.archetype_names[i]) ? f.archetype_names[i] : "Celestial Body";
+      box.innerHTML = `
+        <div class="inspector-row"><span>Body</span><strong>#${i} &bull; ${archName}</strong></div>
+        <div class="inspector-row"><span>Assigned Worker</span><strong style="color:${rc}">MPI Rank / Thread ${r}</strong></div>
+        <div class="inspector-row"><span>Mass</span><strong>${f.mass[i].toExponential(2)} kg</strong></div>
+        <div class="inspector-row"><span>Speed |v|</span><strong>${Math.hypot(v[0], v[1], v[2]).toFixed(1)} m/s</strong></div>
+        <div class="inspector-row"><span>Accel |a|</span><strong>${Math.hypot(a[0], a[1], a[2]).toFixed(2)} m/s&sup2;</strong></div>
+        <div class="inspector-row"><span>Position (km)</span><strong>(${(p[0]/1e3).toFixed(1)}, ${(p[1]/1e3).toFixed(1)}, ${(p[2]/1e3).toFixed(1)})</strong></div>
+      `;
+    }
+
+    function updateComparisonPanel(cmp) {
+      state.comparison = cmp || null;
+      if (!cmp) {
+        document.getElementById("cmpTseq").textContent = "Run Compare";
+        document.getElementById("cmpTmpi").textContent = "--";
+        document.getElementById("cmpSpeedup").textContent = "--";
+        document.getElementById("cmpVerify").textContent = "--";
+        return;
+      }
+      document.getElementById("cmpTseq").textContent = `${(cmp.t_seq_sec * 1000).toFixed(2)} ms`;
+      document.getElementById("cmpTmpi").textContent = `${(cmp.t_mpi_sec * 1000).toFixed(2)} ms`;
+      document.getElementById("cmpSpeedup").textContent = `${cmp.measured_speedup.toFixed(2)}x (${cmp.measured_efficiency_pct.toFixed(0)}%)`;
+      document.getElementById("cmpVerify").textContent = `PASS (dr=${cmp.max_pos_diff.toExponential(1)})`;
+      drawExecutionComparisonChart();
+    }
+
+    function projectPoint(p, width, height, offsetX = 0) {
+      const extent = 1.02e6;
+      const baseScale = Math.min(width, height) * 0.40 * state.cam.zoom / extent;
+      if (!state.is3d) {
+        return { x: offsetX + width * 0.5 + p[0] * baseScale, y: height * 0.5 - p[1] * baseScale, z: p[2], scale: 1.0 };
+      }
+      const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+      const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+      const x1 = p[0] * cy - p[1] * sy;
+      const y1 = p[0] * sy + p[1] * cy;
+      const y2 = y1 * cp - p[2] * sp;
+      const z2 = y1 * sp + p[2] * cp;
+      const depth = 2.6 * extent;
+      const persp = depth / Math.max(depth * 0.25, depth - z2);
+      return {
+        x: offsetX + width * 0.5 + x1 * baseScale * persp,
+        y: height * 0.5 - y2 * baseScale * persp,
+        z: z2,
+        scale: persp
+      };
+    }
+
+    function bodyColor(idx, speedNorm, accNorm) {
+      const f = state.frame;
+      if (state.colorMode === "rank") return RANK_COLORS[f.rank_ids[idx] % RANK_COLORS.length];
+      const t = state.colorMode === "speed" ? speedNorm : accNorm;
+      const h = state.colorMode === "speed" ? (200 - t * 150) : (280 - t * 240);
+      return `hsl(${h}, 92%, ${55 + t * 15}%)`;
+    }
+
+    function renderGravityWell(f, w, h, offsetX = 0) {
+      if (!state.showWell || !f || !f.gravity_well) return;
+      const grid = f.gravity_well;
+      const gsz = grid.length;
+      const ext = 9.5e5;
+      const pts = Array.from({ length: gsz }, () => new Array(gsz));
+      for (let r = 0; r < gsz; r++) {
+        const y = -ext + (2 * ext * r) / (gsz - 1);
+        for (let c = 0; c < gsz; c++) {
+          const x = -ext + (2 * ext * c) / (gsz - 1);
+          const depth = state.is3d ? (-1.2e5 - grid[r][c] * 3.1e5) : 0;
+          pts[r][c] = projectPoint([x, y, depth], w, h, offsetX);
+        }
+      }
+      for (let r = 0; r < gsz; r++) {
+        for (let c = 0; c < gsz; c++) {
+          const v = grid[r][c];
+          const alpha = 0.08 + v * 0.30;
+          ctx.strokeStyle = v > 0.45 ? `rgba(167, 139, 250, ${alpha})` : `rgba(56, 189, 248, ${alpha})`;
+          ctx.lineWidth = 0.7 + v * 0.6;
+          if (c + 1 < gsz) {
+            ctx.beginPath(); ctx.moveTo(pts[r][c].x, pts[r][c].y); ctx.lineTo(pts[r][c + 1].x, pts[r][c + 1].y); ctx.stroke();
+          }
+          if (r + 1 < gsz) {
+            ctx.beginPath(); ctx.moveTo(pts[r][c].x, pts[r][c].y); ctx.lineTo(pts[r + 1][c].x, pts[r + 1][c].y); ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function renderSubViewport(f, vw, h, offsetX, isSeqView) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(offsetX, 0, vw, h);
+      ctx.clip();
+
+      renderGravityWell(f, vw, h, offsetX);
+
+      // Keplerian guide ellipses in Planetary Solar System mode
+      if (f.preset === "orbital_system") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(71, 85, 105, 0.34)";
+        ctx.lineWidth = 0.85;
+        ctx.setLineDash([4, 5]);
+        const radii = [1.25e5, 1.85e5, 2.55e5, 3.25e5, 4.85e5, 6.15e5, 7.35e5, 8.45e5];
+        for (const rad of radii) {
+          ctx.beginPath();
+          for (let s = 0; s <= 48; s++) {
+            const ang = (s / 48) * Math.PI * 2;
+            const pt = projectPoint([rad * Math.cos(ang), rad * Math.sin(ang), 0], vw, h, offsetX);
+            if (s === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const proj = f.pos.map(p => projectPoint(p, vw, h, offsetX));
+      if (!isSeqView) state.projected = proj;
+
+      const speeds = f.vel.map(v => Math.hypot(v[0], v[1], v[2]));
+      const accs = f.acc.map(a => Math.hypot(a[0], a[1], a[2]));
+      const maxSpd = Math.max(...speeds, 1e-9);
+      const maxAcc = Math.max(...accs, 1e-9);
+      const logMass = f.mass.map(m => Math.log10(Math.max(m, 1)));
+      const minLM = Math.min(...logMass), maxLM = Math.max(...logMass);
+
+      if (!isSeqView && state.colorMode === "rank" && f.num_ranks > 1 && f.partition_mode === "spatial") {
+        const centroids = [];
+        for (let r = 0; r < f.num_ranks; r++) {
+          let sx = 0, sy = 0, sz = 0, cnt = 0;
+          for (let i = 0; i < f.n; i++) {
+            if (f.rank_ids[i] === r) { sx += f.pos[i][0]; sy += f.pos[i][1]; sz += f.pos[i][2]; cnt++; }
+          }
+          if (cnt > 0) centroids.push({ r, p: projectPoint([sx / cnt, sy / cnt, sz / cnt], vw, h, offsetX) });
+        }
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 0.8;
+        for (let a = 0; a < centroids.length; a++) {
+          for (let b = a + 1; b < centroids.length; b++) {
+            ctx.beginPath(); ctx.moveTo(centroids[a].p.x, centroids[a].p.y); ctx.lineTo(centroids[b].p.x, centroids[b].p.y); ctx.stroke();
+          }
+        }
+        ctx.restore();
+        for (const c of centroids) {
+          const rc = RANK_COLORS[c.r % RANK_COLORS.length];
+          ctx.fillStyle = "rgba(4, 7, 18, 0.78)";
+          ctx.strokeStyle = rc;
+          ctx.lineWidth = 1;
+          drawRoundedRect(ctx, c.p.x - 13, c.p.y - 9, 26, 18, 5);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = rc; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("R" + c.r, c.p.x, c.p.y);
+        }
+      }
+
+      if (state.showLinks && f.top_links) {
+        for (const [i, j, weight] of f.top_links) {
+          const pa = proj[i], pb = proj[j];
+          const sameRank = isSeqView || (f.rank_ids[i] === f.rank_ids[j]);
+          ctx.save();
+          if (!sameRank) ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = sameRank
+            ? `rgba(251, 191, 36, ${0.10 + 0.40 * weight})`
+            : `rgba(244, 114, 182, ${0.12 + 0.42 * weight})`;
+          ctx.lineWidth = 0.8 + weight * 1.1;
+          ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      if (!isSeqView && state.showTrails && state.trails.length > 1) {
+        const tLen = state.trails.length;
+        for (let t = 0; t < tLen - 1; t++) {
+          const frac = (t + 1) / tLen;
+          const alpha = 0.04 + 0.54 * Math.pow(frac, 1.8);
+          const f0 = state.trails[t], f1 = state.trails[t + 1];
+          for (let b = 0; b < f.n; b++) {
+            const p0 = projectPoint(f0[b], vw, h, offsetX);
+            const p1 = projectPoint(f1[b], vw, h, offsetX);
+            ctx.strokeStyle = bodyColor(b, speeds[b] / maxSpd, accs[b] / maxAcc);
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = 0.6 + 1.1 * frac;
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
+      const sunIdx = f.mass.indexOf(Math.max(...f.mass));
+      const sunP = proj[sunIdx] || { x: offsetX + vw * 0.5, y: h * 0.5 };
+      const archetypes = f.archetypes || [];
+      const order = Array.from({ length: f.n }, (_, i) => i).sort((a, b) => proj[a].z - proj[b].z);
+
+      function drawPlanetRingHalf(cx, cy, rx, ry, tiltAng, isFront, colStr, hasCassini) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tiltAng);
+        const startA = isFront ? 0 : Math.PI;
+        const endA = isFront ? Math.PI : Math.PI * 2;
+        ctx.strokeStyle = colStr;
+        ctx.lineWidth = Math.max(1.5, rx * 0.22);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, startA, endA);
+        ctx.stroke();
+        if (hasCassini) {
+          ctx.strokeStyle = "rgba(4, 7, 18, 0.55)";
+          ctx.lineWidth = Math.max(0.7, rx * 0.045);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * 0.92, ry * 0.92, 0, startA, endA);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const PLANET_PAL = {
+        mercury: ["#9ca3af", "#4b5563", "#d1d5db"],
+        venus:   ["#f3c97a", "#b47b38", "#fde68a"],
+        earth:   ["#1d6fe8", "#1f9d55", "#67e8f9"],
+        mars:    ["#d95b38", "#7c2d12", "#fdba74"],
+        jupiter: ["#e0be96", "#a8683c", "#fef3c7"],
+        saturn:  ["#ead49b", "#b89b62", "#fef9c3"],
+        uranus:  ["#7dd3fc", "#0284c7", "#cffafe"],
+        neptune: ["#2563eb", "#1e3a8a", "#93c5fd"],
+        ice_dwarf: ["#bae6fd", "#64748b", "#e0f2fe"],
+        asteroid:  ["#78716c", "#44403c", "#a8a29e"]
+      };
+
+      for (const i of order) {
+        const p = proj[i];
+        const mNorm = maxLM - minLM > 1e-6 ? (logMass[i] - minLM) / (maxLM - minLM) : 0.4;
+        const arch = archetypes[i] || "asteroid";
+        let r = (2.4 + 9.8 * Math.pow(mNorm, 1.5)) * Math.max(0.65, Math.min(1.65, p.scale));
+        if (arch === "sun") r = Math.max(r, 15.5 * Math.max(0.75, Math.min(1.4, p.scale)));
+        else if (arch === "jupiter") r = Math.max(r, 10.5 * p.scale);
+        else if (arch === "saturn") r = Math.max(r, 9.2 * p.scale);
+        else if (arch === "asteroid" || arch === "ice_dwarf") r = Math.min(r, 3.6 * p.scale);
+        if (state.raceMode) r *= 0.82;
+
+        const rankCol = isSeqView ? "#94a3b8" : bodyColor(i, speeds[i] / maxSpd, accs[i] / maxAcc);
+
+        if (arch === "sun") {
+          const corona = ctx.createRadialGradient(p.x, p.y, r * 0.2, p.x, p.y, r * 3.4);
+          corona.addColorStop(0, "rgba(255, 251, 235, 1)");
+          corona.addColorStop(0.28, "rgba(253, 224, 71, 0.95)");
+          corona.addColorStop(0.52, "rgba(245, 158, 11, 0.48)");
+          corona.addColorStop(1, "rgba(234, 88, 12, 0)");
+          ctx.fillStyle = corona;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.4, 0, Math.PI * 2); ctx.fill();
+
+          const fl = r * 2.7;
+          ctx.strokeStyle = "rgba(254, 240, 138, 0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(p.x - fl, p.y); ctx.lineTo(p.x + fl, p.y);
+          ctx.moveTo(p.x, p.y - fl); ctx.lineTo(p.x, p.y + fl);
+          ctx.stroke();
+        } else {
+          const hasRing = arch === "saturn" || arch === "uranus";
+          const ringTilt = arch === "saturn" ? -0.32 : 0.78;
+          const ringRy = r * (arch === "saturn" ? 0.56 : 0.42);
+          const ringRx = r * (arch === "saturn" ? 2.15 : 1.78);
+          const ringCol = arch === "saturn" ? "rgba(234, 212, 155, 0.62)" : "rgba(125, 211, 252, 0.36)";
+          if (hasRing) drawPlanetRingHalf(p.x, p.y, ringRx, ringRy, ringTilt, false, ringCol, arch === "saturn");
+
+          const ldx = sunP.x - p.x, ldy = sunP.y - p.y;
+          const ldist = Math.hypot(ldx, ldy) || 1;
+          const lx = (ldx / ldist) * r * 0.42;
+          const ly = (ldy / ldist) * r * 0.42;
+          const pal = PLANET_PAL[arch] || PLANET_PAL.asteroid;
+
+          ctx.save();
+          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.clip();
+
+          const sphereGrad = ctx.createRadialGradient(p.x + lx, p.y + ly, r * 0.12, p.x, p.y, r * 1.15);
+          sphereGrad.addColorStop(0, pal[2]);
+          sphereGrad.addColorStop(0.45, pal[0]);
+          sphereGrad.addColorStop(0.85, pal[1]);
+          sphereGrad.addColorStop(1, "#060913");
+          ctx.fillStyle = sphereGrad;
+          ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+
+          if (arch === "jupiter" || arch === "saturn" || arch === "neptune") {
+            ctx.fillStyle = "rgba(120, 53, 15, 0.28)";
+            for (let b = -2; b <= 2; b++) {
+              if (b % 2 === 0) ctx.fillRect(p.x - r, p.y + b * r * 0.24, r * 2, r * 0.15);
+            }
+            if (arch === "jupiter") {
+              ctx.fillStyle = "rgba(220, 75, 45, 0.72)";
+              ctx.beginPath();
+              ctx.ellipse(p.x + r * 0.24, p.y + r * 0.25, r * 0.22, r * 0.12, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (arch === "earth") {
+            ctx.fillStyle = "rgba(34, 197, 94, 0.78)";
+            ctx.beginPath(); ctx.arc(p.x - r * 0.22, p.y - r * 0.10, r * 0.34, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x + r * 0.28, p.y + r * 0.22, r * 0.25, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+            ctx.fillRect(p.x - r, p.y - r, r * 2, r * 0.24);
+          }
+
+          const nightGrad = ctx.createLinearGradient(p.x + lx * 2.2, p.y + ly * 2.2, p.x - lx * 2.4, p.y - ly * 2.4);
+          nightGrad.addColorStop(0, "rgba(0,0,0,0)");
+          nightGrad.addColorStop(0.55, "rgba(2,6,23,0.22)");
+          nightGrad.addColorStop(1, "rgba(2,6,23,0.82)");
+          ctx.fillStyle = nightGrad;
+          ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+          ctx.restore();
+
+          if (r >= 4.0) {
+            ctx.strokeStyle = pal[2] + "55";
+            ctx.lineWidth = 1.0;
+            ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+          }
+          if (hasRing) drawPlanetRingHalf(p.x, p.y, ringRx, ringRy, ringTilt, true, ringCol, arch === "saturn");
+        }
+
+        if (state.colorMode === "rank" && r >= 4.2) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = rankCol;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + 4.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else if (state.colorMode !== "rank" && arch !== "sun") {
+          ctx.strokeStyle = rankCol;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        if (!isSeqView && state.selectedIdx === i) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        if (state.showForces) {
+          const tip = projectPoint([
+            f.pos[i][0] + (f.acc[i][0] / maxAcc) * 1.4e5,
+            f.pos[i][1] + (f.acc[i][1] / maxAcc) * 1.4e5,
+            f.pos[i][2] + (f.acc[i][2] / maxAcc) * 1.4e5
+          ], vw, h, offsetX);
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function renderViewport() {
+      const { w, h } = fitHiDPICanvas(simCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      for (const s of state.bgStars) {
+        ctx.fillStyle = `rgba(203, 213, 225, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const f = state.frame;
+      if (!f) return;
+
+      if (!state.raceMode) {
+        renderSubViewport(f, w, h, 0, false);
+        return;
+      }
+
+      // Split Race Mode: Left = Sequential (1 Core, 1x speed) vs Right = Parallel MPI (P Ranks, Speedup x)
+      const halfW = w * 0.5;
+      const seqIdx = Math.min(state.frameBuffer.length - 1, Math.floor(state.seqProgress));
+      const seqFrame = state.frameBuffer[seqIdx] || f;
+
+      renderSubViewport(seqFrame, halfW, h, 0, true);
+      renderSubViewport(f, halfW, h, halfW, false);
+
+      // Divider & Split Headers
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(halfW, 0); ctx.lineTo(halfW, h); ctx.stroke();
+
+      ctx.fillStyle = "rgba(10, 16, 32, 0.85)";
+      drawRoundedRect(ctx, 12, 42, 210, 26, 6); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(`SEQUENTIAL (1 Core) \u2022 Step ${seqFrame.step}`, 20, 59);
+
+      ctx.fillStyle = "rgba(10, 16, 32, 0.85)";
+      drawRoundedRect(ctx, halfW + 12, 42, 235, 26, 6); ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      const spd = state.comparison ? state.comparison.measured_speedup : f.parallel.effective_speedup;
+      ctx.fillText(`PARALLEL MPI (${f.num_ranks} Ranks) \u2022 Step ${f.step} (${spd.toFixed(1)}x)`, halfW + 20, 59);
+    }
+
+    function drawRankChartOn(c, detailed = false) {
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      const f = state.frame;
+      if (!f) return;
+      const ops = f.parallel.pair_evals_per_rank || [];
+      const counts = f.parallel.counts || [];
+      const syncShare = (f.parallel.mpi_comm_share_pct || 0) / 100.0;
+      if (!ops.length) return;
+      const seqTotal = f.parallel.total_pair_evals || ops.reduce((a, b) => a + b, 0);
+      const allOps = [seqTotal, ...ops];
+      const allSync = [0, ...ops.map(v => v * syncShare)];
+      const totals = allOps.map((v, i) => v + allSync[i]);
+      const maxT = Math.max(...totals, 1);
+      const padL = detailed ? 54 : 20, padB = detailed ? 32 : 22, padT = detailed ? 28 : 16, padR = 14;
+      const plotW = w - padL - padR, plotH = h - padB - padT;
+      const barW = Math.max(6, plotW / allOps.length - (detailed ? 10 : 4));
+
+      if (detailed) {
+        g.strokeStyle = "rgba(30, 41, 59, 0.7)"; g.lineWidth = 1;
+        g.font = "11px sans-serif"; g.fillStyle = "#94a3b8"; g.textAlign = "right";
+        for (let t = 0; t <= 4; t++) {
+          const val = (maxT * t) / 4;
+          const y = padT + plotH - (t / 4) * plotH;
+          g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+          g.fillText(val >= 1000 ? `${(val/1000).toFixed(1)}k` : `${Math.round(val)}`, padL - 6, y + 4);
+        }
+        g.textAlign = "left";
+        g.fillStyle = "#e2e8f0"; g.fillText("Solid = Force Ops O(N²/P)", padL, 14);
+        g.fillStyle = "#f472b6"; g.fillText("Top Cap = MPI Bcast+Gatherv Sync", padL + 165, 14);
+      }
+
+      allOps.forEach((val, idx) => {
+        const slotW = plotW / allOps.length;
+        const x = padL + idx * slotW + (slotW - barW) * 0.5;
+        const bh = (val / maxT) * plotH;
+        const sh = (allSync[idx] / maxT) * plotH;
+        const yCompute = padT + plotH - bh;
+        const ySync = yCompute - sh;
+
+        g.fillStyle = idx === 0 ? "#64748b" : RANK_COLORS[(idx - 1) % RANK_COLORS.length];
+        g.fillRect(x, yCompute, barW, bh);
+        if (idx > 0 && f.num_ranks > 1 && sh > 0.5) {
+          g.fillStyle = "rgba(244, 114, 182, 0.60)";
+          g.fillRect(x, ySync, barW, sh);
+        }
+        g.fillStyle = "#e2e8f0"; g.font = detailed ? "11px sans-serif" : "9px sans-serif"; g.textAlign = "center";
+        const bCount = idx === 0 ? f.n : counts[idx - 1];
+        if (detailed || allOps.length <= 10) {
+          const lbl = detailed ? `${Math.round(val)} (${bCount}b)` : `${bCount}b`;
+          g.fillText(lbl, x + barW / 2, ySync - 4);
+        }
+        g.fillStyle = "#94a3b8";
+        g.fillText(idx === 0 ? "SEQ" : "R" + (idx - 1), x + barW / 2, h - (detailed ? 10 : 6));
+      });
+    }
+    function drawRankChart() { drawRankChartOn(document.getElementById("rankChart"), false); }
+
+    function drawEnergyChartOn(c, detailed = false) {
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      const hist = state.energyHist;
+      if (hist.length < 2) return;
+      const allV = hist.flatMap(d => [d.k, d.u, d.e]);
+      const lo = Math.min(...allV), hi = Math.max(...allV);
+      const span = Math.max(hi - lo, 1);
+      const padL = detailed ? 68 : 10, padR = 14, padT = detailed ? 26 : 18, padB = detailed ? 26 : 18;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      if (detailed) {
+        g.strokeStyle = "rgba(30, 41, 59, 0.7)"; g.lineWidth = 1;
+        g.font = "11px sans-serif"; g.fillStyle = "#94a3b8"; g.textAlign = "right";
+        for (let t = 0; t <= 4; t++) {
+          const val = lo + (span * t) / 4;
+          const y = padT + ph - (t / 4) * ph;
+          g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+          g.fillText(val.toExponential(2), padL - 6, y + 4);
+        }
+        g.textAlign = "center";
+        g.fillText(`Step ${hist[0].step}`, padL + 16, h - 7);
+        g.fillText(`Step ${hist[hist.length - 1].step}`, w - padR - 20, h - 7);
+      }
+
+      function plotLine(key, color, dashed = false) {
+        g.save(); g.strokeStyle = color; g.lineWidth = detailed ? 2.2 : 1.6;
+        if (dashed) g.setLineDash([5, 4]);
+        g.beginPath();
+        hist.forEach((d, idx) => {
+          const x = padL + (idx / (hist.length - 1)) * pw;
+          const y = padT + ph - ((d[key] - lo) / span) * ph;
+          if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        });
+        g.stroke(); g.restore();
+      }
+      plotLine("k", "#38bdf8");
+      plotLine("u", "#f472b6");
+      plotLine("e", "#fbbf24", true);
+
+      g.font = detailed ? "11.5px sans-serif" : "10px sans-serif"; g.textAlign = "left";
+      g.fillStyle = "#38bdf8"; g.fillText("Kinetic (K)", padL, 14);
+      g.fillStyle = "#f472b6"; g.fillText("|Potential| (|U|)", padL + (detailed ? 82 : 20), 14);
+      g.fillStyle = "#fbbf24"; g.fillText("Total (E = K+U)", padL + (detailed ? 195 : 52), 14);
+    }
+    function drawEnergyChart() { drawEnergyChartOn(document.getElementById("energyChart"), false); }
+
+    function drawScalingChartOn(c, detailed = false) {
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      if (!state.scalingCurve.length || !state.frame) return;
+
+      const padL = detailed ? 48 : 28, padB = detailed ? 30 : 20, padT = detailed ? 28 : 16, padR = 16;
+      const pw = w - padL - padR, ph = h - padB - padT;
+      const xOf = p => padL + ((p - 1) / 15) * pw;
+      const maxSpeedup = Math.max(2, ...state.scalingCurve.map(pt => Math.max(pt.gustafson || 0, pt.openmp || 0, pt.effective || 0)), state.frame.num_ranks);
+      const yOf = s => padT + ph - (s / maxSpeedup) * ph;
+
+      if (detailed) {
+        g.strokeStyle = "rgba(30, 41, 59, 0.7)"; g.lineWidth = 1;
+        g.font = "11px sans-serif"; g.fillStyle = "#94a3b8";
+        for (const s of [0, maxSpeedup / 4, maxSpeedup / 2, maxSpeedup * 0.75, maxSpeedup]) {
+          const y = yOf(s);
+          g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+          g.textAlign = "right"; g.fillText(`${s.toFixed(1)}x`, padL - 6, y + 4);
+        }
+        for (const p of [1, 2, 4, 8, 12, 16]) {
+          const x = xOf(p);
+          g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + ph); g.stroke();
+          g.textAlign = "center"; g.fillText(`P=${p}`, x, h - 8);
+        }
+      }
+
+      g.strokeStyle = "#475569"; g.setLineDash([3, 3]); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(xOf(1), yOf(1)); g.lineTo(xOf(16), yOf(16)); g.stroke();
+      g.beginPath(); g.moveTo(xOf(1), yOf(1)); g.lineTo(xOf(16), yOf(1)); g.stroke();
+      g.setLineDash([]);
+
+      g.strokeStyle = "#a78bfa"; g.setLineDash([4, 2]); g.lineWidth = detailed ? 1.8 : 1.2;
+      g.beginPath();
+      state.scalingCurve.forEach((pt, i) => i === 0 ? g.moveTo(xOf(pt.p), yOf(pt.gustafson || pt.p)) : g.lineTo(xOf(pt.p), yOf(pt.gustafson || pt.p)));
+      g.stroke();
+      g.setLineDash([]);
+
+      g.strokeStyle = "#34d399"; g.lineWidth = detailed ? 2.0 : 1.6;
+      g.beginPath();
+      state.scalingCurve.forEach((pt, i) => i === 0 ? g.moveTo(xOf(pt.p), yOf(pt.openmp)) : g.lineTo(xOf(pt.p), yOf(pt.openmp)));
+      g.stroke();
+
+      g.strokeStyle = "#38bdf8"; g.lineWidth = detailed ? 2.2 : 1.8;
+      g.beginPath();
+      state.scalingCurve.forEach((pt, i) => i === 0 ? g.moveTo(xOf(pt.p), yOf(pt.effective)) : g.lineTo(xOf(pt.p), yOf(pt.effective)));
+      g.stroke();
+
+      if (state.comparison && state.comparison.sweep && state.comparison.sweep.length) {
+        g.strokeStyle = "#fbbf24"; g.lineWidth = 2.0;
+        g.beginPath();
+        state.comparison.sweep.forEach((pt, i) => i === 0 ? g.moveTo(xOf(pt.p), yOf(pt.speedup)) : g.lineTo(xOf(pt.p), yOf(pt.speedup)));
+        g.stroke();
+        state.comparison.sweep.forEach(pt => {
+          g.fillStyle = "#fbbf24"; g.beginPath(); g.arc(xOf(pt.p), yOf(pt.speedup), detailed ? 5.2 : 4.0, 0, Math.PI * 2); g.fill();
+        });
+      }
+
+      const cur = state.scalingCurve.find(pt => pt.p === state.frame.num_ranks);
+      if (cur) {
+        g.fillStyle = "#34d399"; g.beginPath(); g.arc(xOf(cur.p), yOf(cur.openmp), detailed ? 5 : 3.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#38bdf8"; g.beginPath(); g.arc(xOf(cur.p), yOf(cur.effective), detailed ? 5.2 : 4.0, 0, Math.PI * 2); g.fill();
+        g.font = detailed ? "11.5px sans-serif" : "9.5px sans-serif"; g.textAlign = "left";
+        g.fillStyle = "#fbbf24";
+        g.fillText(`Selected P=${cur.p}: MPI ${cur.effective.toFixed(2)}x | ${cur.efficiency.toFixed(1)}% efficiency`, Math.min(w - (detailed ? 260 : 170), xOf(cur.p) + 8), Math.max(18, yOf(cur.openmp) - 8));
+      }
+      g.font = detailed ? "11px sans-serif" : "9px sans-serif"; g.textAlign = "left";
+      g.fillStyle = "#a78bfa"; g.fillText("Gustafson", padL, 14);
+      g.fillStyle = "#34d399"; g.fillText("Amdahl/OMP", padL + (detailed ? 76 : 54), 14);
+      g.fillStyle = "#38bdf8"; g.fillText("MPI Model", padL + (detailed ? 168 : 108), 14);
+      if (state.comparison) { g.fillStyle = "#fbbf24"; g.fillText("Measured C MPI", padL + (detailed ? 242 : 154), 14); }
+      if (!detailed) {
+        g.fillStyle = "#94a3b8";
+        g.fillText("P=1", padL, h - 5);
+        g.fillText(`P=${state.scalingCurve[state.scalingCurve.length - 1].p}`, w - 34, h - 5);
+      }
+    }
+    function renderScalingChart() { drawScalingChartOn(document.getElementById("scalingChart"), false); }
+
+    function drawExecutionComparisonChart(c = document.getElementById("executionComparisonChart")) {
+      if (!c || !state.frame) return;
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      const p = state.frame.num_ranks;
+      const active = state.scalingCurve.find(pt => pt.p === p);
+      if (!active) return;
+      const measured = state.comparison && state.comparison.t_seq_sec > 0 && state.comparison.t_mpi_sec > 0;
+      const seqTime = measured ? state.comparison.t_seq_sec : 1;
+      const parTime = measured ? state.comparison.t_mpi_sec : (1 / Math.max(active.effective, 0.001));
+      const maxTime = Math.max(seqTime, parTime, 0.001);
+      const baseY = h - 28, chartH = h - 52, barW = Math.min(86, w / 4);
+      const drawBar = (x, value, color, label) => {
+        const bh = (value / maxTime) * chartH;
+        g.fillStyle = color; g.fillRect(x, baseY - bh, barW, bh);
+        g.fillStyle = "#e2e8f0"; g.font = "11px sans-serif"; g.textAlign = "center";
+        g.fillText(label, x + barW / 2, baseY + 17);
+        g.fillText(`${(value * 1000).toFixed(2)} ms`, x + barW / 2, Math.max(14, baseY - bh - 6));
+      };
+      drawBar(w * 0.22, seqTime, "#a78bfa", "Sequential (P=1)");
+      drawBar(w * 0.62, parTime, "#38bdf8", `Parallel (P=${p})`);
+      g.fillStyle = "#fbbf24"; g.font = "bold 12px sans-serif"; g.textAlign = "center";
+      const displayedSpeedup = measured ? state.comparison.measured_speedup : active.effective;
+      const displayedEfficiency = measured ? state.comparison.measured_efficiency_pct : active.efficiency;
+      g.fillText(`${measured ? "Measured" : "Model"}: ${displayedSpeedup.toFixed(2)}x speedup  |  ${displayedEfficiency.toFixed(1)}% efficiency`, w / 2, 16);
+    }
+
+    async function refreshScalingChart() {
+      if (!state.frame) return;
+      const data = await apiPost("/api/metrics", {
+        n: state.frame.n,
+        ranks: state.frame.num_ranks,
+        serial_ms: Math.max(0.5, state.frame.step_compute_ms)
+      });
+      state.scalingCurve = data.curve;
+      renderScalingChart();
+      drawExecutionComparisonChart();
+      refreshModalIfOpen();
+    }
+
+    // Unified Pointer & Multi-Touch Pinch-to-Zoom interaction
+    simCanvas.addEventListener("pointerdown", e => {
+      simCanvas.setPointerCapture(e.pointerId);
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      state.pointerMoved = false;
+      if (state.pointers.size === 2) {
+        const pts = Array.from(state.pointers.values());
+        state.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    simCanvas.addEventListener("pointermove", e => {
+      if (!state.pointers.has(e.pointerId)) return;
+      const prev = state.pointers.get(e.pointerId);
+      const curr = { x: e.clientX, y: e.clientY };
+      state.pointers.set(e.pointerId, curr);
+
+      if (state.pointers.size === 1) {
+        const dx = curr.x - prev.x, dy = curr.y - prev.y;
+        if (Math.hypot(dx, dy) > 2) state.pointerMoved = true;
+        if (state.is3d) {
+          state.cam.yaw += dx * 0.007;
+          state.cam.pitch = Math.max(-1.45, Math.min(1.45, state.cam.pitch + dy * 0.007));
+        }
+      } else if (state.pointers.size === 2) {
+        state.pointerMoved = true;
+        const pts = Array.from(state.pointers.values());
+        const newDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (state.pinchDist && state.pinchDist > 0) {
+          state.cam.zoom = Math.max(0.25, Math.min(4.5, state.cam.zoom * (newDist / state.pinchDist)));
+        }
+        state.pinchDist = newDist;
+      }
+    });
+
+    function endPointer(e) {
+      if (state.pointers.size === 1 && !state.pointerMoved && state.frame) {
+        const rect = simCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let best = null, bestD = 22;
+        state.projected.forEach((p, idx) => {
+          const d = Math.hypot(p.x - mx, p.y - my);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        state.selectedIdx = best;
+        updateInspector();
+      }
+      state.pointers.delete(e.pointerId);
+      if (state.pointers.size < 2) state.pinchDist = null;
+    }
+    simCanvas.addEventListener("pointerup", endPointer);
+    simCanvas.addEventListener("pointercancel", endPointer);
+
+    simCanvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.cam.zoom = Math.max(0.25, Math.min(4.5, state.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.91)));
+    }, { passive: false });
+
+    // Controls
+    document.getElementById("btnPlay").onclick = () => {
+      state.playing = !state.playing;
+      document.getElementById("btnPlay").textContent = state.playing ? "Pause" : "Play";
+    };
+    document.getElementById("btnStep").onclick = async () => {
+      state.playing = false; document.getElementById("btnPlay").textContent = "Play";
+      ingestFrame(await apiPost("/api/step", { substeps: state.substeps }));
+    };
+    document.getElementById("btnReset").onclick = async () => {
+      const res = await apiPost("/api/reset", {
+        preset: document.getElementById("presetSelect").value,
+        n: Number(document.getElementById("slN").value),
+        ranks: Number(document.getElementById("slP").value),
+        dt: Number(document.getElementById("slDt").value)
+      });
+      document.getElementById("modeBadge").textContent = state.is3d ? "3D GRAVITY WELL" : "2D SPACETIME GRID";
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    };
+    document.getElementById("btnView").onclick = () => {
+      state.is3d = !state.is3d;
+      const b = document.getElementById("btnView");
+      b.textContent = state.is3d ? "3D Mode" : "2D Mode";
+      b.classList.toggle("active", state.is3d);
+      document.getElementById("modeBadge").textContent = state.is3d ? "3D GRAVITY WELL" : "2D SPACETIME GRID";
+    };
+    document.getElementById("btnCamReset").onclick = () => { state.cam = { yaw: 0.48, pitch: 0.56, zoom: 1.0 }; };
+
+    document.getElementById("presetSelect").onchange = async e => {
+      const key = e.target.value;
+      const meta = window.__PRESETS[key];
+      document.getElementById("slN").value = meta.default_n;
+      document.getElementById("valN").textContent = meta.default_n;
+      document.getElementById("slDt").value = meta.default_dt;
+      document.getElementById("valDt").textContent = Number(meta.default_dt).toFixed(2);
+      const res = await apiPost("/api/reset", {
+        preset: key, n: meta.default_n, dt: meta.default_dt,
+        ranks: Number(document.getElementById("slP").value)
+      });
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    };
+    document.getElementById("partSelect").onchange = async e => {
+      ingestFrame(await apiPost("/api/params", { partition_mode: e.target.value }));
+    };
+    document.getElementById("slN").oninput = e => { document.getElementById("valN").textContent = e.target.value; };
+    document.getElementById("slN").onchange = async e => {
+      const res = await apiPost("/api/reset", {
+        preset: document.getElementById("presetSelect").value,
+        n: Number(e.target.value),
+        ranks: Number(document.getElementById("slP").value),
+        dt: Number(document.getElementById("slDt").value)
+      });
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    };
+    document.getElementById("slP").oninput = async e => {
+      document.getElementById("valP").textContent = e.target.value;
+      ingestFrame(await apiPost("/api/params", { ranks: Number(e.target.value) }));
+      refreshScalingChart();
+    };
+    document.getElementById("slDt").oninput = async e => {
+      document.getElementById("valDt").textContent = Number(e.target.value).toFixed(2);
+      await apiPost("/api/params", { dt: Number(e.target.value) });
+    };
+    document.getElementById("slSpd").oninput = e => {
+      state.substeps = Number(e.target.value);
+      document.getElementById("valSpd").textContent = e.target.value;
+    };
+    document.getElementById("colorSelect").onchange = e => {
+      state.colorMode = e.target.value;
+      if (state.frame) updateLegend(state.frame.num_ranks);
+    };
+    document.getElementById("chkTrails").onchange = e => state.showTrails = e.target.checked;
+    document.getElementById("chkLinks").onchange = e => state.showLinks = e.target.checked;
+    document.getElementById("chkWell").onchange = e => state.showWell = e.target.checked;
+    document.getElementById("chkForces").onchange = e => state.showForces = e.target.checked;
+
+    function utilColor(pct) {
+      if (pct >= 80) return "#f472b6";
+      if (pct >= 50) return "#fbbf24";
+      if (pct >= 20) return "#38bdf8";
+      return "#34d399";
+    }
+
+    function ingestHardware(hw) {
+      if (!hw) return;
+      state.hardware = hw;
+      const gPct = hw.gpu ? (hw.gpu.util_pct || 0) : 0;
+      const gMem = hw.gpu ? (hw.gpu.mem_used_gb || 0) : 0;
+      state.hwHistory.push({ cpu: hw.cpu_total_pct || 0, gpu: gPct });
+      if (state.hwHistory.length > 80) state.hwHistory.shift();
+
+      document.getElementById("hdrCpu").textContent = `${(hw.cpu_total_pct || 0).toFixed(1)}%`;
+      document.getElementById("hdrGpu").textContent = `${gPct.toFixed(1)}%`;
+      document.getElementById("hwCpuTot").textContent = `${(hw.cpu_total_pct || 0).toFixed(1)}% (${hw.cpu_count}C)`;
+      document.getElementById("hwGpuTot").textContent = hw.gpu && hw.gpu.available ? `${gPct.toFixed(1)}%` : "N/A";
+      document.getElementById("hwGpuMem").textContent = hw.gpu && hw.gpu.available ? `${gMem.toFixed(2)} GB` : "--";
+      document.getElementById("hwRam").textContent = `${(hw.ram_pct || 0).toFixed(0)}% (${(hw.ram_used_gb || 0).toFixed(1)}G)`;
+
+      drawHwChart();
+      if (state.activeModal === "hardware") refreshModalIfOpen();
+    }
+
+    function drawHwChartOn(c, detailed = false) {
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      const hw = state.hardware;
+      if (!hw) return;
+      const cores = hw.cpu_cores_pct || [];
+      const gpuPct = hw.gpu ? (hw.gpu.util_pct || 0) : 0;
+      const items = [
+        { label: "CPU", val: hw.cpu_total_pct || 0, color: "#fbbf24" },
+        ...cores.map((v, i) => ({ label: `C${i}`, val: v, color: utilColor(v) })),
+        { label: "GPU", val: gpuPct, color: "#a78bfa" },
+      ];
+
+      const barAreaH = detailed ? h * 0.56 : h;
+      const padL = detailed ? 38 : 10, padR = 10, padT = detailed ? 24 : 16, padB = detailed ? 26 : 18;
+      const pw = w - padL - padR, ph = barAreaH - padT - padB;
+      const slotW = pw / items.length;
+      const barW = Math.max(3, slotW - (detailed ? 5 : 2.5));
+
+      if (detailed) {
+        g.strokeStyle = "rgba(30, 41, 59, 0.7)"; g.lineWidth = 1;
+        g.font = "10.5px sans-serif"; g.fillStyle = "#94a3b8"; g.textAlign = "right";
+        for (const p of [0, 25, 50, 75, 100]) {
+          const y = padT + ph - (p / 100) * ph;
+          g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+          g.fillText(`${p}%`, padL - 5, y + 4);
+        }
+        g.textAlign = "left"; g.fillStyle = "#e2e8f0";
+        g.fillText(`Per-Core CPU (${cores.length} Logical Cores) & GPU Utilization`, padL, 14);
+      }
+
+      items.forEach((it, idx) => {
+        const x = padL + idx * slotW + (slotW - barW) * 0.5;
+        const bh = Math.max(1.5, (Math.min(100, it.val) / 100) * ph);
+        const y = padT + ph - bh;
+        g.fillStyle = it.color;
+        g.fillRect(x, y, barW, bh);
+
+        g.textAlign = "center";
+        if (detailed || it.label === "CPU" || it.label === "GPU" || items.length <= 10 || idx % 2 === 1) {
+          g.fillStyle = "#94a3b8";
+          g.font = detailed ? "10px sans-serif" : "8px sans-serif";
+          g.fillText(it.label, x + barW / 2, barAreaH - (detailed ? 9 : 5));
+        }
+        if (detailed) {
+          g.fillStyle = "#e2e8f0"; g.font = "9.5px sans-serif";
+          g.fillText(`${Math.round(it.val)}`, x + barW / 2, y - 4);
+        }
+      });
+
+      // Detailed mode: also render live CPU% vs GPU% scrolling timeline below bars
+      if (detailed && state.hwHistory.length > 1) {
+        const topY = barAreaH + 16;
+        const histH = h - topY - 18;
+        if (histH > 30) {
+          g.strokeStyle = "rgba(30, 41, 59, 0.7)"; g.lineWidth = 1;
+          g.strokeRect(padL, topY, pw, histH);
+          const plotHist = (key, col) => {
+            g.strokeStyle = col; g.lineWidth = 1.8;
+            g.beginPath();
+            state.hwHistory.forEach((pt, idx) => {
+              const x = padL + (idx / (state.hwHistory.length - 1)) * pw;
+              const y = topY + histH - (Math.min(100, pt[key]) / 100) * histH;
+              if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            });
+            g.stroke();
+          };
+          plotHist("cpu", "#fbbf24");
+          plotHist("gpu", "#a78bfa");
+          g.font = "10.5px sans-serif"; g.textAlign = "left";
+          g.fillStyle = "#fbbf24"; g.fillText("Combined CPU %", padL + 6, topY - 4);
+          g.fillStyle = "#a78bfa"; g.fillText("GPU %", padL + 115, topY - 4);
+        }
+      }
+    }
+    function drawHwChart() { drawHwChartOn(document.getElementById("hwChart"), false); }
+
+    function renderModalDetails(kind) {
+      const box = document.getElementById("modalDetails");
+      const f = state.frame;
+      if (!f) return;
+      const par = f.parallel;
+      if (kind === "rank") {
+        const rows = (par.counts || []).map((c, r) => {
+          const ops = (par.pair_evals_per_rank || [])[r] || 0;
+          const pct = par.total_pair_evals ? (ops / par.total_pair_evals * 100).toFixed(1) : "0.0";
+          const disp = (par.displs || [])[r] || 0;
+          return `<tr><td style="color:${RANK_COLORS[r % RANK_COLORS.length]};font-weight:700;">Rank ${r}</td><td>${disp}..${disp + c - 1}</td><td>${c}</td><td>${ops.toLocaleString()}</td><td>${pct}%</td></tr>`;
+        }).join("");
+        box.innerHTML = `
+          <div class="formula-box">
+            <h3>Data Decomposition &amp; Communication Formulas</h3>
+            <div class="formula-line">Total Directed Pairs = N &times; (N - 1) = ${f.n} &times; ${f.n - 1} = ${par.total_pair_evals.toLocaleString()}</div>
+            <div class="formula-line">Block Rule: counts[r] = floor(N/P) + (r &lt; N%P ? 1 : 0)</div>
+            <div class="formula-line">Intra-Rank Pairs = &Sigma; c_r(c_r - 1) = ${par.intra_pairs.toLocaleString()}</div>
+            <div class="formula-line">Cross-Rank (MPI_Bcast) = ${par.cross_pairs.toLocaleString()} (${par.cross_pair_pct.toFixed(1)}%)</div>
+            <div class="formula-line">Load Imbalance = (max - min) / avg &times; 100 = ${par.imbalance_pct.toFixed(2)}%</div>
+          </div>
+          <div class="data-table-wrap">
+            <h3>Sequential vs Per-Rank Distribution (P = ${f.num_ranks})</h3>
+            <table class="calc-table">
+              <thead><tr><th>Worker</th><th>Index Range</th><th>Bodies</th><th>Pair Evals</th><th>Work %</th></tr></thead>
+              <tbody>
+                <tr style="color:#94a3b8;"><td>SEQ (1 Core)</td><td>0..${f.n - 1}</td><td>${f.n}</td><td>${par.total_pair_evals.toLocaleString()}</td><td>100.0%</td></tr>
+                ${rows}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (kind === "energy") {
+        const e0 = state.energyHist.length ? state.energyHist[0].e : f.total_energy;
+        const drift = Math.abs(e0) > 1e-30 ? (Math.abs((f.total_energy - e0) / e0) * 100) : 0;
+        const virial = Math.abs(f.potential_energy) > 1e-30 ? ((2 * f.kinetic_energy) / Math.abs(f.potential_energy)) : 0;
+        box.innerHTML = `
+          <div class="formula-box">
+            <h3>Gravitational Energy &amp; Symplectic Euler Equations</h3>
+            <div class="formula-line">K = 0.5 &Sigma; m_i |v_i|&sup2; = ${f.kinetic_energy.toExponential(4)} J</div>
+            <div class="formula-line">U = -&Sigma;_{i&lt;j} G m_i m_j / sqrt(r_ij&sup2; + &epsilon;&sup2;) = ${f.potential_energy.toExponential(4)} J</div>
+            <div class="formula-line">E_total = K + U = ${f.total_energy.toExponential(4)} J</div>
+            <div class="formula-line">Drift = |E_t - E_0| / |E_0| &times; 100 = ${drift.toFixed(4)}%</div>
+            <div class="formula-line">Virial Ratio (2K / |U|) = ${virial.toFixed(4)}</div>
+          </div>
+          <div class="data-table-wrap">
+            <h3>Live Integration Telemetry</h3>
+            <table class="calc-table">
+              <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+              <tbody>
+                <tr><td>Simulation Step</td><td>${f.step}</td></tr>
+                <tr><td>Simulated Time</td><td>${f.sim_time.toFixed(3)} s</td></tr>
+                <tr><td>Initial Total Energy (E_0)</td><td>${e0.toExponential(4)} J</td></tr>
+                <tr><td>Current Total Energy (E_t)</td><td>${f.total_energy.toExponential(4)} J</td></tr>
+                <tr><td>Kinetic Energy (K)</td><td>${f.kinetic_energy.toExponential(4)} J</td></tr>
+                <tr><td>Potential Energy (U)</td><td>${f.potential_energy.toExponential(4)} J</td></tr>
+              </tbody>
+            </table>
+          </div>`;
+      } else if (kind === "scaling") {
+        const cmp = state.comparison;
+        const measHtml = cmp && cmp.sweep ? cmp.sweep.map(pt =>
+          `<tr><td>P=${pt.p}</td><td>${(pt.time_sec * 1000).toFixed(2)} ms</td><td>${pt.speedup.toFixed(3)}x</td><td>${pt.efficiency_pct.toFixed(1)}%</td></tr>`
+        ).join("") : "";
+        const modelRows = state.scalingCurve.filter(pt => [1,2,4,6,8,12,16].includes(pt.p) || pt.p === f.num_ranks).map(pt => {
+          const ompEff = (pt.openmp / pt.p * 100).toFixed(1);
+          const amdEff = (pt.amdahl / pt.p * 100).toFixed(1);
+          const mpiEff = pt.efficiency.toFixed(1);
+          return `<tr${pt.p === f.num_ranks ? ' style="background:rgba(56,189,248,0.12);"' : ''}>
+            <td>P=${pt.p}</td><td>${pt.amdahl.toFixed(2)}x (${amdEff}%)</td><td>${pt.gustafson.toFixed(2)}x</td><td>${pt.openmp.toFixed(2)}x (${ompEff}%)</td><td>${pt.effective.toFixed(2)}x (${mpiEff}%)</td>
+          </tr>`;
+        }).join("");
+        box.innerHTML = `
+          <div class="formula-box">
+            <h3>Speedup, Efficiency, Amdahl &amp; Gustafson Formulas</h3>
+            <div class="formula-line">Speedup S(P) = T_seq / T_par(P)</div>
+            <div class="formula-line">Efficiency E(P) = (S(P) / P) &times; 100%</div>
+            <div class="formula-line">Amdahl: S(P) = 1 / (s + (1 - s)/P) &rarr; ${par.amdahl_speedup.toFixed(2)}x at P=${f.num_ranks}</div>
+            <div class="formula-line">Gustafson: S(P) = P - s(P - 1) &rarr; ${par.gustafson_speedup.toFixed(2)}x at P=${f.num_ranks}</div>
+            <div class="formula-line">OpenMP: ${par.openmp_speedup.toFixed(2)}x (${par.openmp_efficiency_pct.toFixed(1)}% eff) | MPI: ${par.effective_speedup.toFixed(2)}x (${par.efficiency_pct.toFixed(1)}% eff)</div>
+            ${cmp ? `<div class="formula-line" style="color:#fbbf24;">Measured C: T_seq=${(cmp.t_seq_sec*1000).toFixed(2)}ms, T_mpi=${(cmp.t_mpi_sec*1000).toFixed(2)}ms, S=${cmp.measured_speedup.toFixed(3)}x, E=${cmp.measured_efficiency_pct.toFixed(1)}%</div>` : `<div style="font-size:11px;margin-top:4px;">Tip: Click <strong>Compare Seq/MPI</strong> to measure real C Sequential vs C MPI timings (note: small N has higher MPI communication overhead).</div>`}
+          </div>
+          <div class="data-table-wrap">
+            <h3>${cmp ? "Measured C Sequential vs C MPI Sweep + Analytical Scaling" : "Parallel Speedup & Efficiency Table (S & E%)"}</h3>
+            ${cmp && measHtml ? `<table class="calc-table" style="margin-bottom:10px;"><thead><tr><th>Measured MPI</th><th>T_mpi (s/ms)</th><th>Speedup S</th><th>Efficiency E</th></tr></thead><tbody>${measHtml}</tbody></table>` : ""}
+            <table class="calc-table">
+              <thead><tr><th>Workers</th><th>Amdahl (Eff)</th><th>Gustafson</th><th>OpenMP (Eff)</th><th>MPI Model (Eff)</th></tr></thead>
+              <tbody>${modelRows}</tbody>
+            </table>
+          </div>`;
+      } else if (kind === "hardware") {
+        const hw = state.hardware || {};
+        const cores = hw.cpu_cores_pct || [];
+        const gpu = hw.gpu || {};
+        const engEntries = Object.entries(gpu.engines || {});
+        const maxCore = cores.length ? Math.max(...cores) : 0;
+        const minCore = cores.length ? Math.min(...cores) : 0;
+        const coreRows = cores.map((val, idx) =>
+          `<tr><td>Core ${idx}</td><td style="color:${utilColor(val)};font-weight:700;">${val.toFixed(1)}%</td><td><div style="width:100%;height:7px;background:#070d1b;border-radius:4px;overflow:hidden;"><div style="width:${Math.min(100,val)}%;height:100%;background:${utilColor(val)};"></div></div></td></tr>`
+        ).join("");
+        const engStr = engEntries.length ? engEntries.map(([k, v]) => `${k}: ${v.toFixed(1)}%`).join(" | ") : "Idle / No active engine";
+        box.innerHTML = `
+          <div class="formula-box">
+            <h3>CPU &amp; GPU Utilization Telemetry</h3>
+            <div class="formula-line">CPU: ${hw.cpu_name || "CPU"} (${hw.cpu_count || 0} Logical Cores)</div>
+            <div class="formula-line">Combined CPU = (1/K) &Sigma; U_core = ${(hw.cpu_total_pct || 0).toFixed(1)}% (Min ${minCore.toFixed(1)}% / Max ${maxCore.toFixed(1)}%)</div>
+            <div class="formula-line">GPU: ${gpu.name || "Unavailable"}</div>
+            <div class="formula-line">GPU Overall = ${gpu.available ? `${(gpu.util_pct || 0).toFixed(1)}%` : "N/A"} | Mem: ${(gpu.mem_used_gb || 0).toFixed(2)} GB</div>
+            <div class="formula-line">GPU Engines: ${engStr}</div>
+            <div class="formula-line">System RAM: ${(hw.ram_used_gb || 0).toFixed(2)} / ${(hw.ram_total_gb || 0).toFixed(2)} GB (${(hw.ram_pct || 0).toFixed(1)}%)</div>
+          </div>
+          <div class="data-table-wrap">
+            <h3>Individual Logical Core Usage (Core 0 .. Core ${Math.max(0, cores.length - 1)})</h3>
+            <table class="calc-table">
+              <thead><tr><th>Core</th><th>Usage %</th><th>Load Bar</th></tr></thead>
+              <tbody>${coreRows}</tbody>
+            </table>
+          </div>`;
+      }
+    }
+
+    function openChartModal(kind) {
+      state.activeModal = kind;
+      const titles = {
+        hardware: "Real-Time CPU (Individual Cores & Combined) and GPU Telemetry",
+        rank: "Domain Decomposition & O(N²) Workload Analysis",
+        energy: "Gravitational Energy Conservation & Symplectic Drift",
+        scaling: "Parallel Speedup, Efficiency, Amdahl & Gustafson Analysis",
+        executionComparison: "Sequential vs Parallel Execution Comparison"
+      };
+      document.getElementById("modalTitle").textContent = titles[kind] || "Detailed Analysis";
+      document.getElementById("chartModal").classList.add("open");
+      refreshModalIfOpen();
+    }
+
+    function closeChartModal() {
+      state.activeModal = null;
+      document.getElementById("chartModal").classList.remove("open");
+    }
+
+    function refreshModalIfOpen() {
+      if (!state.activeModal) return;
+      const mc = document.getElementById("modalCanvas");
+      if (state.activeModal === "hardware") drawHwChartOn(mc, true);
+      else if (state.activeModal === "rank") drawRankChartOn(mc, true);
+      else if (state.activeModal === "energy") drawEnergyChartOn(mc, true);
+      else if (state.activeModal === "scaling") drawScalingChartOn(mc, true);
+      else if (state.activeModal === "executionComparison") drawExecutionComparisonChart(mc);
+      renderModalDetails(state.activeModal);
+    }
+
+    document.querySelectorAll(".chart-card").forEach(card => {
+      card.addEventListener("click", () => openChartModal(card.dataset.chart));
+    });
+    document.getElementById("modalClose").onclick = closeChartModal;
+    document.getElementById("chartModal").addEventListener("click", e => {
+      if (e.target.id === "chartModal") closeChartModal();
+    });
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeChartModal();
+        closeReportModal();
+      }
+    });
+
+    function openReportModal() {
+      document.getElementById("reportModal").classList.add("open");
+      if (!state.lastReport) runProcessorReport();
+      else renderReportView(state.lastReport);
+    }
+    function closeReportModal() {
+      document.getElementById("reportModal").classList.remove("open");
+    }
+
+    function drawReportChart(rep) {
+      const c = document.getElementById("reportCanvas");
+      const { w, h, g } = fitHiDPICanvas(c);
+      g.clearRect(0, 0, w, h);
+      const rows = rep.rows || [];
+      if (!rows.length) return;
+
+      const padL = 48, padR = 52, padT = 28, padB = 30;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const maxS = Math.max(8, ...rows.map(r => Math.max(r.measured_speedup || 0, r.gustafson_speedup || 0, r.amdahl_speedup || 0)));
+
+      g.strokeStyle = "rgba(30, 41, 59, 0.75)"; g.lineWidth = 1; g.font = "10.5px sans-serif";
+      for (let t = 0; t <= 4; t++) {
+        const y = padT + ph - (t / 4) * ph;
+        g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+        g.fillStyle = "#38bdf8"; g.textAlign = "right";
+        g.fillText(`${(maxS * t / 4).toFixed(1)}x`, padL - 6, y + 4);
+        g.fillStyle = "#34d399"; g.textAlign = "left";
+        g.fillText(`${Math.round(100 * t / 4)}%`, w - padR + 6, y + 4);
+      }
+
+      const xAt = idx => padL + ((idx + 0.5) / rows.length) * pw;
+      const ySpeed = s => padT + ph - (Math.min(maxS, s) / maxS) * ph;
+      const yEff = e => padT + ph - (Math.min(100, e) / 100) * ph;
+
+      // Bars for Efficiency % (measured if available, else MPI model)
+      const barW = Math.min(34, pw / rows.length * 0.45);
+      rows.forEach((r, idx) => {
+        const eff = r.measured_efficiency_pct != null ? r.measured_efficiency_pct : r.mpi_model_efficiency_pct;
+        const x = xAt(idx) - barW * 0.5;
+        const y = yEff(eff);
+        g.fillStyle = "rgba(52, 211, 153, 0.28)";
+        g.fillRect(x, y, barW, padT + ph - y);
+        g.strokeStyle = "#34d399"; g.lineWidth = 1;
+        g.strokeRect(x, y, barW, padT + ph - y);
+        g.fillStyle = "#94a3b8"; g.textAlign = "center";
+        g.fillText(`P=${r.p}`, xAt(idx), h - 8);
+      });
+
+      const plotMetric = (vals, col) => {
+        g.strokeStyle = col; g.lineWidth = 2.0; g.beginPath();
+        vals.forEach((v, idx) => idx === 0 ? g.moveTo(xAt(idx), ySpeed(v)) : g.lineTo(xAt(idx), ySpeed(v)));
+        g.stroke();
+        vals.forEach((v, idx) => {
+          g.fillStyle = col; g.beginPath(); g.arc(xAt(idx), ySpeed(v), 4, 0, Math.PI * 2); g.fill();
+        });
+      };
+      plotMetric(rows.map(r => r.amdahl_speedup), "#38bdf8");
+      plotMetric(rows.map(r => r.gustafson_speedup), "#a78bfa");
+      if (rep.c_measured) {
+        plotMetric(rows.map(r => r.measured_speedup || 0), "#fbbf24");
+      }
+
+      g.textAlign = "left"; g.font = "11px sans-serif";
+      g.fillStyle = "#34d399"; g.fillText("Bars = Efficiency %", padL, 15);
+      g.fillStyle = "#38bdf8"; g.fillText("Amdahl S", padL + 125, 15);
+      g.fillStyle = "#a78bfa"; g.fillText("Gustafson S", padL + 195, 15);
+      if (rep.c_measured) { g.fillStyle = "#fbbf24"; g.fillText("Measured C MPI S", padL + 280, 15); }
+    }
+
+    function renderReportView(rep) {
+      if (!rep || !rep.rows || !rep.rows.length) return;
+      drawReportChart(rep);
+      const st = document.getElementById("reportStatus");
+      st.textContent = rep.c_measured
+        ? `Real C Sequential (T_seq = ${rep.t_seq_ms} ms) vs C MPI across P = ${rep.rows.map(r => r.p).join(", ")} | N=${rep.n}, Steps=${rep.steps}`
+        : `Analytical Scaling Report (N=${rep.n}, Steps=${rep.steps}) — ${rep.c_error || "C/MPI not measured"}`;
+
+      const rowsHtml = rep.rows.map(r => {
+        const sp = r.measured_speedup != null ? `${r.measured_speedup}x` : `${r.mpi_model_speedup}x*`;
+        const ef = r.measured_efficiency_pct != null ? `${r.measured_efficiency_pct}%` : `${r.mpi_model_efficiency_pct}%*`;
+        const tm = r.t_mpi_ms != null ? `${r.t_mpi_ms} ms` : "--";
+        const ov = r.overhead_ms != null ? `${r.overhead_ms} ms` : "--";
+        return `<tr>
+          <td><strong>P=${r.p}</strong></td>
+          <td>${r.bodies_range}</td>
+          <td>${r.imbalance_pct}%</td>
+          <td>${r.cross_comm_pct}%</td>
+          <td>${tm}</td>
+          <td style="color:#fbbf24;font-weight:700;">${sp}</td>
+          <td style="color:#34d399;font-weight:700;">${ef}</td>
+          <td>${ov}</td>
+          <td>${r.amdahl_speedup}x</td>
+          <td>${r.gustafson_speedup}x</td>
+          <td style="font-size:10.5px;color:var(--text-muted);">${r.observation}</td>
+        </tr>`;
+      }).join("");
+
+      const bestRow = rep.rows.reduce((best, r) => {
+        const s = r.measured_speedup != null ? r.measured_speedup : r.mpi_model_speedup;
+        const bs = best.measured_speedup != null ? best.measured_speedup : best.mpi_model_speedup;
+        return s > bs ? r : best;
+      }, rep.rows[0]);
+
+      document.getElementById("reportBody").innerHTML = `
+        <div class="formula-box" style="grid-column: 1 / -1;">
+          <h3>Speedup, Efficiency &amp; Processor-Scaling Calculations</h3>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px;">
+            <div class="formula-line">Speedup S(P) = T_seq / T_par(P)</div>
+            <div class="formula-line">Efficiency E(P) = (S(P) / P) &times; 100%</div>
+            <div class="formula-line">Overhead T_o(P) = P &times; T_par(P) - T_seq</div>
+            <div class="formula-line">Best Speedup: P=${bestRow.p} &rarr; ${bestRow.measured_speedup != null ? bestRow.measured_speedup : bestRow.mpi_model_speedup}x (${bestRow.measured_efficiency_pct != null ? bestRow.measured_efficiency_pct : bestRow.mpi_model_efficiency_pct}% eff)</div>
+          </div>
+        </div>
+        <div class="data-table-wrap" style="grid-column: 1 / -1; max-height: min(52dvh, 520px);">
+          <h3>Processor Count Impact Table (Changes Across P)</h3>
+          <table class="calc-table">
+            <thead>
+              <tr><th>P</th><th>Bodies/Core</th><th>Imbal</th><th>Cross-Comm</th><th>T_mpi</th><th>Speedup</th><th>Efficiency</th><th>Overhead</th><th>Amdahl</th><th>Gustafson</th><th>Interpretation</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>`;
+    }
+
+    async function runProcessorReport() {
+      const st = document.getElementById("reportStatus");
+      st.textContent = "Running C Sequential & C MPI across all selected processor counts P...";
+      const procs = document.getElementById("repProcs").value.split(",").map(s => parseInt(s.trim(), 10)).filter(x => x > 0);
+      const res = await apiPost("/api/report", {
+        n: Number(document.getElementById("repN").value),
+        steps: Number(document.getElementById("repSteps").value),
+        dt: Number(document.getElementById("slDt").value),
+        processors: procs.length ? procs : [1, 2, 4, 6, 8],
+        solar: document.getElementById("presetSelect").value === "orbital_system"
+      });
+      if (res.error) { st.textContent = `Report error: ${res.error}`; return; }
+      state.lastReport = res;
+      renderReportView(res);
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("btnReport").onclick = openReportModal;
+    document.getElementById("reportClose").onclick = closeReportModal;
+    document.getElementById("reportModal").addEventListener("click", e => {
+      if (e.target.id === "reportModal") closeReportModal();
+    });
+    document.getElementById("btnRunReport").onclick = runProcessorReport;
+    document.getElementById("btnDlCsv").onclick = () => {
+      if (state.lastReport && state.lastReport.csv) downloadText(`processor_report_N${state.lastReport.n}.csv`, state.lastReport.csv);
+    };
+    document.getElementById("btnDlMd").onclick = () => {
+      if (state.lastReport && state.lastReport.markdown) downloadText(`processor_report_N${state.lastReport.n}.md`, state.lastReport.markdown);
+    };
+
+    document.getElementById("processingModeSelect").onchange = async e => {
+      const mode = e.target.value;
+      state.processingMode = mode;
+      if (mode === "sequential") {
+        state.raceMode = false;
+        document.getElementById("btnRace").classList.remove("active");
+        document.getElementById("btnRace").textContent = "Split Race";
+        await runCBackend("sequential");
+      } else if (mode === "parallel_mpi") {
+        state.raceMode = false;
+        document.getElementById("btnRace").classList.remove("active");
+        document.getElementById("btnRace").textContent = "Split Race";
+        await runCBackend("mpi");
+      } else if (mode === "compare") {
+        state.raceMode = true;
+        document.getElementById("btnRace").classList.add("active");
+        document.getElementById("btnRace").textContent = "Single View";
+        await document.getElementById("btnCompare").onclick();
+      }
+      if (state.frame) updateExplainBanner(state.frame);
+    };
+
+    async function runCBackend(backend) {
+      const statusEl = document.getElementById("engineStatus");
+      statusEl.textContent = `Running ${backend.toUpperCase()} C binary...`;
+      const preset = document.getElementById("presetSelect").value;
+      const res = await apiPost("/api/run_c", {
+        backend,
+        n: Number(document.getElementById("slN").value),
+        steps: 120,
+        dt: Number(document.getElementById("slDt").value),
+        ranks: Number(document.getElementById("slP").value),
+        solar: preset === "orbital_system"
+      });
+      if (res.error) {
+        statusEl.textContent = `C/MPI unavailable: ${res.error}`;
+        return;
+      }
+      const tStr = res.trace_elapsed_sec != null ? ` (${res.trace_elapsed_sec.toFixed(4)}s)` : "";
+      statusEl.textContent = `Active: ${res.trace_label}${tStr}`;
+      document.getElementById("modeBadge").textContent = res.trace_label;
+      state.processingMode = backend === "sequential" ? "sequential" : "parallel_mpi";
+      document.getElementById("processingModeSelect").value = state.processingMode;
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    }
+    document.getElementById("btnRunSeq").onclick = () => runCBackend("sequential");
+    document.getElementById("btnRunMpi").onclick = () => runCBackend("mpi");
+    document.getElementById("btnRace").onclick = () => {
+      state.raceMode = !state.raceMode;
+      const b = document.getElementById("btnRace");
+      b.classList.toggle("active", state.raceMode);
+      b.textContent = state.raceMode ? "Single View" : "Split Race";
+      if (state.frame) updateExplainBanner(state.frame);
+    };
+    document.getElementById("btnCompare").onclick = async () => {
+      const statusEl = document.getElementById("engineStatus");
+      statusEl.textContent = "Benchmarking C Sequential vs C MPI...";
+      const preset = document.getElementById("presetSelect").value;
+      const res = await apiPost("/api/compare_c", {
+        n: Number(document.getElementById("slN").value),
+        steps: 120,
+        dt: Number(document.getElementById("slDt").value),
+        ranks: Number(document.getElementById("slP").value),
+        solar: preset === "orbital_system"
+      });
+      if (res.error) {
+        statusEl.textContent = `C/MPI Compare unavailable: ${res.error}`;
+        return;
+      }
+      updateComparisonPanel(res.comparison);
+      statusEl.textContent = `Active: ${res.trace_label}`;
+      document.getElementById("modeBadge").textContent = "C SEQ vs C MPI";
+      state.processingMode = "compare";
+      document.getElementById("processingModeSelect").value = "compare";
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    };
+
+    document.getElementById("csvInput").onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const res = await apiPost("/api/load_csv", { csv: await file.text() });
+      if (res.error) { alert(res.error); return; }
+      document.getElementById("engineStatus").textContent = `Loaded CSV trace (${res.trace_length} frames)`;
+      document.getElementById("modeBadge").textContent = `CSV TRACE (${res.trace_length} FRAMES)`;
+      ingestFrame(res.frame, true);
+      refreshScalingChart();
+    };
+
+    let stepping = false;
+    async function loop() {
+      if (state.playing && !stepping) {
+        stepping = true;
+        try { ingestFrame(await apiPost("/api/step", { substeps: state.substeps })); }
+        finally { stepping = false; }
+      }
+      renderViewport();
+      requestAnimationFrame(loop);
+    }
+
+    async function boot() {
+      fitHiDPICanvas(simCanvas);
+      const init = await (await fetch("/api/init")).json();
+      window.__PRESETS = init.presets;
+      if (init.c_capabilities) {
+        const caps = init.c_capabilities;
+        const seqBtn = document.getElementById("btnRunSeq");
+        const mpiBtn = document.getElementById("btnRunMpi");
+        if (!caps.sequential_ready) seqBtn.title = "Compile sequential/nbody_sequential.c or install gcc";
+        if (!caps.mpi_ready) mpiBtn.title = "Compile mpi/nbody_mpi.c or install mpicc + mpiexec";
+      }
+      if (init.comparison) updateComparisonPanel(init.comparison);
+      else updateComparisonPanel(null);
+      if (init.trace_label) {
+        const tStr = init.trace_elapsed_sec != null ? ` (${init.trace_elapsed_sec.toFixed(4)}s)` : "";
+        document.getElementById("engineStatus").textContent = `Active: ${init.trace_label}${tStr}`;
+        document.getElementById("modeBadge").textContent = init.trace_label;
+      }
+      const sel = document.getElementById("presetSelect");
+      for (const [k, meta] of Object.entries(init.presets)) {
+        const opt = document.createElement("option");
+        opt.value = k; opt.textContent = meta.label;
+        if (k === init.active_preset) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      document.getElementById("partSelect").value = init.frame.partition_mode || "spatial";
+      document.getElementById("slN").value = init.frame.n;
+      document.getElementById("valN").textContent = init.frame.n;
+      document.getElementById("slP").value = init.frame.num_ranks;
+      document.getElementById("valP").textContent = init.frame.num_ranks;
+      document.getElementById("slDt").value = init.dt;
+      document.getElementById("valDt").textContent = Number(init.dt).toFixed(2);
+      if (init.hardware) ingestHardware(init.hardware);
+      ingestFrame(init.frame, true);
+      await refreshScalingChart();
+      setInterval(async () => {
+        try { ingestHardware(await (await fetch("/api/hardware")).json()); } catch (_) {}
+      }, 900);
+      requestAnimationFrame(loop);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+p,bodies_range,pair_evals_per_rank,imbalance_pct,cross_comm_pct,t_seq_ms,t_mpi_ms,measured_speedup,measured_efficiency_pct,overhead_ms,karp_flatt_s,amdahl_speedup,amdahl_efficiency_pct,gustafson_speedup,openmp_speedup,mpi_model_speedup,mpi_model_efficiency_pct,observation
+1,120,14280,0.0,0.0,,,,,,,1.0,100.0,1.0,1.0,1.0,100.0,Baseline single-process execution (no parallel speedup).
+2,60,7140,0.0,50.4,,,,,,,1.97,98.5,1.985,1.955,1.909,95.5,Balanced workload; MPI sync scales as O(log P).
+4,30,3570,0.0,75.6,,,,,,,3.828,95.7,3.955,3.767,3.584,89.6,Balanced workload; MPI sync scales as O(log P).
+6,20,2380,0.0,84.0,,,,,,,5.581,93.0,5.925,5.468,5.109,85.2,Balanced workload; MPI sync scales as O(log P).
+8,15,1785,0.0,88.2,,,,,,,7.24,90.5,7.895,7.07,6.511,81.4,Balanced workload; MPI sync scales as O(log P).
